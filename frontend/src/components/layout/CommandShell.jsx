@@ -1,8 +1,9 @@
 import Navbar from './Navbar';
+import CommandFooter from './CommandFooter';
 
 /**
  * Main layout wrapper shared across all Nexus Command Center pages.
- * Includes a keyboard-accessible skip-to-content link.
+ * Includes a keyboard-accessible skip-to-content link and Team CodeAnsh CommandFooter.
  */
 export default function CommandShell({ children }) {
   return (
@@ -17,6 +18,7 @@ export default function CommandShell({ children }) {
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {children}
       </main>
+      <CommandFooter />
     </div>
   );
 }
