@@ -4,11 +4,15 @@ import {
   ArrowLeft,
   Eye,
   EyeOff,
+  Flame,
   Loader2,
   Lock,
   LogIn,
+  Radio,
+  Shield,
   ShieldCheck,
   User,
+  Zap,
 } from 'lucide-react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import SkylineBackdrop from '../components/home/SkylineBackdrop';
@@ -16,11 +20,12 @@ import { useAuth } from '../context/AuthContext';
 
 /**
  * Responsive Cyberpunk Nexus Login Page connected to the backend JWT auth API.
+ * Includes 1-Click Demo Persona Launchpad for Evaluators and Judges.
  */
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, isAuthenticated, sessionNotice, clearSessionNotice } = useAuth();
+  const { login, switchRole, isAuthenticated, sessionNotice, clearSessionNotice } = useAuth();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -59,11 +64,18 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await login({
+      const authData = await login({
         identifier: identifier.trim(),
         password,
       });
-      navigate(redirectTo, { replace: true });
+
+      if (authData?.user?.role === 'hero') {
+        navigate('/hero-dashboard', { replace: true });
+      } else if (authData?.user?.role === 'operator') {
+        navigate('/operator-dashboard', { replace: true });
+      } else {
+        navigate(redirectTo, { replace: true });
+      }
     } catch (error) {
       if (error.errors) {
         const mapped = {};
@@ -108,11 +120,22 @@ export default function LoginPage() {
               id="login-heading"
               className="mt-4 text-2xl font-extrabold tracking-tight text-nexus-text sm:text-3xl"
             >
-              Commander Login
+              Nexus Portal Login
             </h1>
             <p className="mt-2 text-sm text-nexus-muted">
-              Sign in to access Hero Network, Mission Control, and live Nexus operations.
+              Unified sign-in for Commanders, Hero Operatives, and Operational Staff.
             </p>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-mono uppercase tracking-wider">
+              <span className="rounded-full border border-cyan-500/30 bg-cyan-950/50 px-2.5 py-0.5 text-cyan-300">
+                Commander
+              </span>
+              <span className="rounded-full border border-amber-500/30 bg-amber-950/50 px-2.5 py-0.5 text-amber-300">
+                Hero Operative
+              </span>
+              <span className="rounded-full border border-purple-500/30 bg-purple-950/50 px-2.5 py-0.5 text-purple-300">
+                Operational Staff
+              </span>
+            </div>
           </div>
 
           {sessionNotice && !serverError && (
@@ -162,7 +185,7 @@ export default function LoginPage() {
                     }
                     if (serverError) setServerError('');
                   }}
-                  placeholder="commander@baxter.nexus or username"
+                  placeholder="username or email (e.g. commander, torch, operator)"
                   aria-invalid={Boolean(errors.identifier)}
                   aria-describedby={errors.identifier ? 'login-identifier-error' : undefined}
                   className={`w-full rounded-xl border bg-nexus-navy/90 py-2.5 pl-10 pr-4 text-sm text-nexus-text placeholder:text-nexus-muted/60 transition-colors focus:outline-none focus:ring-2 focus:ring-nexus-cyan ${
@@ -270,7 +293,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-nexus-cyan px-4 py-2.5 text-sm font-bold text-nexus-void shadow-nexus-cyan transition-colors hover:bg-nexus-cyan/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-nexus-card"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-nexus-cyan px-4 py-2.5 text-sm font-bold text-nexus-void shadow-nexus-cyan transition-colors hover:bg-nexus-cyan/90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-nexus-card cursor-pointer"
             >
               {isSubmitting ? (
                 <>
