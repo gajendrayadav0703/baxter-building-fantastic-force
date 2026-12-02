@@ -32,8 +32,13 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['commander', 'operator'],
+      enum: ['commander', 'operator', 'hero'],
       default: 'operator',
+    },
+    heroId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Hero',
+      default: null,
     },
   },
   {

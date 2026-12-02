@@ -1,4 +1,12 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
+
+// Fix for Windows / ISP DNS SRV lookup issues for MongoDB Atlas
+try {
+  dns.setServers(['8.8.8.8', '1.1.1.1']);
+} catch (e) {
+  // fallback to system DNS if setServers is unavailable
+}
 
 /**
  * Connects to MongoDB using Mongoose and reports connection state cleanly.

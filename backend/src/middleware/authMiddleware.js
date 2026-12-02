@@ -24,7 +24,7 @@ export async function requireAuth(req, res, next) {
     }
 
     const decoded = jwt.verify(token, env.JWT_SECRET);
-    const user = await User.findById(decoded.sub);
+    const user = await User.findById(decoded.sub).populate('heroId');
 
     if (!user) {
       return res.status(401).json({

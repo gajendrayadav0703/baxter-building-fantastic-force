@@ -5,19 +5,22 @@ export default {
     extend: {
       colors: {
         nexus: {
-          void: '#080D19',
-          navy: '#111B31',
-          card: '#17243B',
+          void: '#060A14',
+          navy: '#0E1729',
+          card: '#131F38',
           cyan: '#16D9F5',
           violet: '#9B5CFF',
           orange: '#FF7139',
           green: '#32C98A',
-          text: '#F4F7FC',
-          muted: '#A9B5C9',
+          text: '#F8FAFC',
+          muted: '#94A3B8',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        heading: ['"Space Grotesk"', 'sans-serif'],
+        marvel: ['"Bebas Neue"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
       },
       boxShadow: {
         'nexus-card': '0 12px 32px -12px rgba(4, 8, 20, 0.75)',
