@@ -6,8 +6,8 @@ import { useAuth } from '../../context/AuthContext';
  * Guards operational routes, waiting for session verification before
  * redirecting unauthenticated users to /login.
  */
-export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, isBootstrapping } = useAuth();
+export default function ProtectedRoute({ children, allowedRoles = null }) {
+  const { user, isAuthenticated, isBootstrapping } = useAuth();
   const location = useLocation();
 
   if (isBootstrapping) {
@@ -26,6 +26,16 @@ export default function ProtectedRoute({ children }) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (Array.isArray(allowedRoles) && !allowedRoles.includes(user?.role)) {
+    const fallback =
+      user?.role === 'hero'
+        ? '/hero-dashboard'
+        : user?.role === 'operator'
+        ? '/operator-dashboard'
+        : '/';
+    return <Navigate to={fallback} replace />;
   }
 
   return children;
