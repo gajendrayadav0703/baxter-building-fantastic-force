@@ -6,9 +6,11 @@ node_modules/
 .env.local
 .env.*.local
 
-# Production builds
+# Production builds & caches
 dist/
 build/
+.vite/
+coverage/
 
 # Logs & OS files
 *.log
