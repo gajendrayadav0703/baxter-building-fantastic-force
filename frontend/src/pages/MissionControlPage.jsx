@@ -110,6 +110,17 @@ export default function MissionControlPage() {
           minPowerLevel: 80,
           requiredTeamSize: 1,
         },
+        other: {
+          title: '',
+          codename: `OP: CUSTOM-${Math.floor(100 + Math.random() * 900)}`,
+          description: '',
+          category: 'other',
+          threatLevel: 'moderate',
+          priority: 'urgent',
+          requiredSkills: 'Tactical Planning:7, Force Field Barrier:7',
+          minPowerLevel: 75,
+          requiredTeamSize: 2,
+        },
       };
 
       if (presets[emg]) {
@@ -796,6 +807,7 @@ export default function MissionControlPage() {
                     <option value="flood">Flood Rescue</option>
                     <option value="tech">Tech Crisis</option>
                     <option value="medical">Medical Emergency</option>
+                    <option value="other">Custom / Other Operation</option>
                   </select>
                 </div>
               </div>

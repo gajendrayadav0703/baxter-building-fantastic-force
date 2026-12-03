@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Atom, CheckCircle2, Cross, Flame, Shield, Sparkles, Waves } from 'lucide-react';
-import { EMERGENCIES } from '../../data/emergencies';
+import { ArrowRight, Atom, CheckCircle2, Cross, Flame, PlusCircle, Shield, Sparkles, Waves } from 'lucide-react';
+import { CUSTOM_MISSION_TEMPLATE, EMERGENCIES } from '../../data/emergencies';
 
 const ICON_MAP = {
   Flame,
@@ -167,7 +167,7 @@ export default function EmergencyCards({ selectedId, onSelect }) {
   const buttonRefs = useRef([]);
 
   const handleKeyDown = (event, index) => {
-    const total = EMERGENCIES.length;
+    const total = EMERGENCIES.length + 1;
     let nextIndex = null;
 
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
@@ -186,8 +186,11 @@ export default function EmergencyCards({ selectedId, onSelect }) {
     }
   };
 
+  const isCustomSelected = selectedId === CUSTOM_MISSION_TEMPLATE.id;
+  const isCustomDimmed = hasSelection && !isCustomSelected;
+
   return (
-    <section aria-label="Emergency type selection" className="w-full">
+    <section aria-label="Emergency type selection" className="w-full space-y-5">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         {EMERGENCIES.map((emergency, index) => {
           const isSelected = selectedId === emergency.id;
@@ -208,6 +211,69 @@ export default function EmergencyCards({ selectedId, onSelect }) {
           );
         })}
       </div>
+
+      {/* Custom Mission Launcher Card (Other Than Preset 5) */}
+      <motion.button
+        ref={(el) => {
+          buttonRefs.current[EMERGENCIES.length] = el;
+        }}
+        type="button"
+        aria-pressed={isCustomSelected}
+        aria-label="Launch Custom Mission: Define your own operation beyond the 5 presets"
+        onClick={() => onSelect(isCustomSelected ? null : CUSTOM_MISSION_TEMPLATE.id)}
+        onKeyDown={(e) => handleKeyDown(e, EMERGENCIES.length)}
+        whileHover={{ y: -3, scale: 1.005 }}
+        whileTap={{ scale: 0.99 }}
+        className={[
+          'group relative flex w-full flex-col items-start justify-between gap-4 rounded-2xl border p-5 text-left sm:flex-row sm:items-center',
+          'overflow-hidden backdrop-blur-xl transition-all duration-300',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950',
+          isCustomSelected
+            ? 'border-amber-400/80 bg-amber-950/35 shadow-[0_0_32px_rgba(245,158,11,0.28)] ring-1 ring-amber-400/50'
+            : 'border-dashed border-amber-400/35 bg-slate-950/65 hover:border-amber-400/70 hover:bg-slate-900/75',
+          isCustomDimmed ? 'opacity-65 hover:opacity-100' : 'opacity-100',
+        ].join(' ')}
+      >
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20 transition-opacity duration-300 group-hover:opacity-45"
+          style={{
+            background:
+              'radial-gradient(circle at 15% 50%, rgba(245, 158, 11, 0.28), transparent 55%), radial-gradient(circle at 85% 50%, rgba(22, 217, 245, 0.18), transparent 55%)',
+          }}
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 flex items-center gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-amber-400/40 bg-amber-500/20 text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.25)] transition-transform duration-300 group-hover:scale-105">
+            <PlusCircle className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] font-bold tracking-widest text-amber-300 uppercase">
+                {CUSTOM_MISSION_TEMPLATE.protocolCode}
+              </span>
+              {isCustomSelected && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                  Custom Builder Active
+                </span>
+              )}
+            </div>
+            <h2 className="mt-1 font-heading text-lg font-black tracking-wide text-white group-hover:text-amber-200 transition-colors">
+              LAUNCH CUSTOM MISSION
+            </h2>
+            <p className="text-xs text-slate-300">
+              Other than these 5 sectors — set your own title, codename, custom location, threat level &amp; required skills.
+            </p>
+          </div>
+        </div>
+
+        <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 font-mono text-xs font-bold text-amber-200 transition group-hover:bg-amber-400 group-hover:text-slate-950">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          {isCustomSelected ? 'Configuring Below' : 'Create Custom Op'}
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+      </motion.button>
     </section>
   );
 }

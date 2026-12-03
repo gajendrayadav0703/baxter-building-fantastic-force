@@ -56,6 +56,9 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
   const [errorMessage, setErrorMessage] = useState('');
 
   // Commander Mission Parameters
+  const [customTitle, setCustomTitle] = useState('');
+  const [customDescription, setCustomDescription] = useState('');
+  const [customSkills, setCustomSkills] = useState([]);
   const [threatLevel, setThreatLevel] = useState('high');
   const [priority, setPriority] = useState('urgent');
   const [requiredTeamSize, setRequiredTeamSize] = useState(2);
@@ -78,7 +81,17 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
     setSubmitting(false);
     setDeployMode(null);
     setErrorMessage('');
-    setDraftCodename(`OP: ${shortCode}-${Math.floor(100 + Math.random() * 900)}`);
+    setCustomTitle(initialConfig?.title || `${emergency.title}: Tactical Response`);
+    setCustomDescription(initialConfig?.description || emergency.summary || '');
+    setCustomSkills(
+      Array.isArray(initialConfig?.requiredSkills)
+        ? initialConfig.requiredSkills
+        : emergency.requiredSkills || []
+    );
+    setDraftCodename(
+      initialConfig?.codename?.trim() ||
+        `OP: ${shortCode}-${Math.floor(100 + Math.random() * 900)}`
+    );
     setRecommendations([]);
     setSelectedHeroIds([]);
     setDeployedMission(null);
@@ -122,19 +135,20 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
   function buildMissionPayload(status = 'planned') {
     const startTime = new Date();
     const endTime = new Date(Date.now() + Number(durationHours) * 60 * 60 * 1000);
+    const activeSkills = customSkills.length > 0 ? customSkills : emergency.requiredSkills || [];
     return {
-      title: `${emergency.title}: Tactical Response`,
-      codename: draftCodename,
-      description: emergency.summary,
-      category: emergency.id,
+      title: customTitle.trim() || `${emergency.title}: Tactical Response`,
+      codename: draftCodename.trim().toUpperCase(),
+      description: customDescription.trim() || emergency.summary,
+      category: emergency.id === 'other' ? 'other' : emergency.id,
       threatLevel,
       priority,
       status,
       startTime: startTime.toISOString(),
       endTime: endTime.toISOString(),
-      location,
-      requiredSkills: (emergency.requiredSkills || []).map((name) => ({ name, minLevel: 7 })),
-      minPowerLevel: threatMeta.minPower,
+      location: location.trim() || SECTOR_OPTIONS[0],
+      requiredSkills: activeSkills.map((name) => ({ name, minLevel: 7 })),
+      minPowerLevel: Number(initialConfig?.minPowerLevel) || threatMeta.minPower,
       requiredTeamSize: Number(requiredTeamSize),
     };
   }
@@ -146,6 +160,10 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
       setErrorMessage('Please sign in first to evaluate squad and deploy missions.');
       return;
     }
+    if (emergency.isCustom && (!customTitle.trim() || !draftCodename.trim())) {
+      setErrorMessage('Custom Mission Title and Codename are required.');
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -153,13 +171,14 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
 
       const startTime = new Date();
       const endTime = new Date(Date.now() + Number(durationHours) * 60 * 60 * 1000);
+      const activeSkills = customSkills.length > 0 ? customSkills : emergency.requiredSkills || [];
 
       const recRes = await assignmentApi.previewRecommendations({
-        category: emergency.id,
+        category: emergency.id === 'other' ? 'other' : emergency.id,
         threatLevel,
         priority,
-        requiredSkills: (emergency.requiredSkills || []).map((name) => ({ name, minLevel: 7 })),
-        minPowerLevel: threatMeta.minPower,
+        requiredSkills: activeSkills.map((name) => ({ name, minLevel: 7 })),
+        minPowerLevel: Number(initialConfig?.minPowerLevel) || threatMeta.minPower,
         requiredTeamSize: Number(requiredTeamSize),
         startTime: startTime.toISOString(),
         endTime: endTime.toISOString(),
@@ -272,7 +291,7 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
                     </span>
                   </div>
                   <h3 id="dispatch-modal-title" className="text-lg font-black text-white sm:text-xl font-heading">
-                    {emergency.title}
+                    {emergency.isCustom ? customTitle || 'CUSTOM MISSION' : emergency.title}
                   </h3>
                 </div>
               </div>
@@ -345,6 +364,48 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
                     >
                       Sign In
                     </button>
+                  </div>
+                )}
+
+                {emergency.isCustom && (
+                  <div className="grid grid-cols-1 gap-3 rounded-xl border border-amber-400/30 bg-slate-900/70 p-3.5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-amber-300">
+                        Mission Title *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Custom Operation Title"
+                        value={customTitle}
+                        onChange={(e) => setCustomTitle(e.target.value)}
+                        className="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-amber-300">
+                        Codename *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={draftCodename}
+                        onChange={(e) => setDraftCodename(e.target.value.toUpperCase())}
+                        className="w-full rounded-lg border border-white/15 bg-slate-950 px-3 py-2 font-mono text-sm font-bold uppercase text-cyan-300 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="mb-1 block font-mono text-[11px] uppercase tracking-wider text-slate-400">
+                        Tactical Brief
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={customDescription}
+                        onChange={(e) => setCustomDescription(e.target.value)}
+                        placeholder="Mission brief..."
+                        className="w-full resize-none rounded-lg border border-white/15 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -426,17 +487,27 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
                       <Compass className="h-3.5 w-3.5 text-cyan-400" />
                       Target Sector
                     </label>
-                    <select
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
-                    >
-                      {SECTOR_OPTIONS.map((sec) => (
-                        <option key={sec} value={sec} className="bg-slate-900">
-                          {sec}
-                        </option>
-                      ))}
-                    </select>
+                    {emergency.isCustom ? (
+                      <input
+                        type="text"
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        placeholder="Enter any target sector or location..."
+                        className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white focus:border-amber-400 focus:outline-none"
+                      />
+                    ) : (
+                      <select
+                        value={location}
+                        onChange={(e) => setLocation(e.target.value)}
+                        className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2.5 text-sm font-semibold text-white focus:border-cyan-400 focus:outline-none cursor-pointer"
+                      >
+                        {SECTOR_OPTIONS.map((sec) => (
+                          <option key={sec} value={sec} className="bg-slate-900">
+                            {sec}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
                 </div>
 
@@ -449,10 +520,14 @@ export default function TacticalDispatchModal({ isOpen, onClose, emergency, init
                     </span>
                     <span className="font-mono text-[11px] text-slate-400">
                       REQUIRED SKILLS:{' '}
-                      <strong className="text-slate-200">{emergency.requiredSkills.join(' · ')}</strong>
+                      <strong className="text-slate-200">
+                        {(customSkills.length > 0 ? customSkills : emergency.requiredSkills).join(' · ') || 'General Tactical Support'}
+                      </strong>
                     </span>
                   </div>
-                  <p className="text-slate-400 leading-relaxed">{emergency.summary}</p>
+                  <p className="text-slate-400 leading-relaxed">
+                    {customDescription.trim() || emergency.summary}
+                  </p>
                 </div>
               </form>
             )}

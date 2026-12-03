@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
   DURATION_OPTIONS,
+  HERO_CAPABILITY_OPTIONS,
   PRIORITY_OPTIONS,
   SECTOR_OPTIONS,
   SQUAD_SIZE_OPTIONS,
@@ -282,6 +283,36 @@ function TechVisualizer({ emergency }) {
 }
 
 /**
+ * 6. CUSTOM MISSION VISUALIZER (Freeform Nexus Tactical Core)
+ */
+function CustomVisualizer() {
+  return (
+    <div className="relative flex flex-col items-center justify-center my-2 h-36 overflow-hidden">
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
+        className="absolute w-32 h-32 rounded-full border border-dashed border-amber-400/45"
+      />
+      <motion.div
+        animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.35, 0.7, 0.35] }}
+        transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute w-24 h-24 rounded-full border border-cyan-400/40"
+      />
+      <motion.div
+        animate={{ scale: [0.96, 1.06, 0.96] }}
+        transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+        className="relative z-10 flex h-16 w-16 items-center justify-center rounded-2xl border border-amber-400/55 bg-amber-950/50 shadow-[0_0_25px_rgba(245,158,11,0.45)] backdrop-blur-md"
+      >
+        <Sparkles className="h-9 w-9 text-amber-300 drop-shadow-[0_0_12px_rgba(245,158,11,0.85)]" />
+      </motion.div>
+      <span className="mt-2 text-[10px] font-mono tracking-widest text-amber-300 font-bold z-10">
+        FREEFORM PROTOCOL · CUSTOM PARAMETERS
+      </span>
+    </div>
+  );
+}
+
+/**
  * Dispatcher for Specialized Elemental Visualizers.
  */
 function HologramVisualizer({ emergency }) {
@@ -296,6 +327,8 @@ function HologramVisualizer({ emergency }) {
       return <MedicalVisualizer emergency={emergency} />;
     case 'tech':
       return <TechVisualizer emergency={emergency} />;
+    case 'other':
+      return <CustomVisualizer />;
     default:
       return <FireVisualizer emergency={emergency} />;
   }
@@ -368,28 +401,31 @@ export default function EmergencyBriefing({ emergency, onClear }) {
   const { user, isAuthenticated } = useAuth();
   const isCommander = isAuthenticated && user?.role === 'commander';
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [customSkillInput, setCustomSkillInput] = useState('');
+  const [validationError, setValidationError] = useState('');
 
-  const [missionConfig, setMissionConfig] = useState(() => ({
-    threatLevel: emergency?.defaultThreatKey || 'high',
-    priority: emergency?.defaultPriorityKey || 'urgent',
-    requiredTeamSize: emergency?.defaultTeamSize || 2,
-    location: emergency?.defaultLocation || SECTOR_OPTIONS[0],
-    durationHours: emergency?.defaultDurationHours || 4,
-    minPowerLevel: emergency?.defaultMinPower || 85,
-    requiredSkills: emergency?.requiredSkills || [],
-  }));
+  const buildInitialConfig = (emg) => ({
+    title: emg?.isCustom ? '' : `${emg?.title || 'Tactical'}: Tactical Response`,
+    codename: emg?.isCustom
+      ? `OP: CUSTOM-${Math.floor(100 + Math.random() * 900)}`
+      : '',
+    description: emg?.isCustom ? '' : emg?.summary || '',
+    threatLevel: emg?.defaultThreatKey || 'high',
+    priority: emg?.defaultPriorityKey || 'urgent',
+    requiredTeamSize: emg?.defaultTeamSize || 2,
+    location: emg?.defaultLocation || SECTOR_OPTIONS[0],
+    durationHours: emg?.defaultDurationHours || 4,
+    minPowerLevel: emg?.defaultMinPower || 85,
+    requiredSkills: emg?.requiredSkills || [],
+  });
+
+  const [missionConfig, setMissionConfig] = useState(() => buildInitialConfig(emergency));
 
   useEffect(() => {
     if (!emergency) return;
-    setMissionConfig({
-      threatLevel: emergency.defaultThreatKey || 'high',
-      priority: emergency.defaultPriorityKey || 'urgent',
-      requiredTeamSize: emergency.defaultTeamSize || 2,
-      location: emergency.defaultLocation || SECTOR_OPTIONS[0],
-      durationHours: emergency.defaultDurationHours || 4,
-      minPowerLevel: emergency.defaultMinPower || 85,
-      requiredSkills: emergency.requiredSkills || [],
-    });
+    setValidationError('');
+    setCustomSkillInput('');
+    setMissionConfig(buildInitialConfig(emergency));
   }, [emergency]);
 
   const handleThreatChange = (nextThreat) => {
@@ -399,6 +435,43 @@ export default function EmergencyBriefing({ emergency, onClear }) {
       threatLevel: nextThreat,
       minPowerLevel: meta.minPower,
     }));
+  };
+
+  const toggleRequiredSkill = (skillName) => {
+    setMissionConfig((prev) => {
+      const exists = prev.requiredSkills.includes(skillName);
+      const next = exists
+        ? prev.requiredSkills.filter((s) => s !== skillName)
+        : [...prev.requiredSkills, skillName];
+      return { ...prev, requiredSkills: next };
+    });
+  };
+
+  const handleAddCustomSkill = () => {
+    const cleaned = customSkillInput.trim();
+    if (!cleaned) return;
+    setMissionConfig((prev) => ({
+      ...prev,
+      requiredSkills: prev.requiredSkills.includes(cleaned)
+        ? prev.requiredSkills
+        : [...prev.requiredSkills, cleaned],
+    }));
+    setCustomSkillInput('');
+  };
+
+  const handleOpenDispatch = () => {
+    if (emergency?.isCustom) {
+      if (!missionConfig.title.trim()) {
+        setValidationError('Please enter a Mission Title before launching your custom operation.');
+        return;
+      }
+      if (!missionConfig.codename.trim()) {
+        setValidationError('Please provide an Operation Codename.');
+        return;
+      }
+    }
+    setValidationError('');
+    setDispatchModalOpen(true);
   };
 
   if (!emergency) {
@@ -462,6 +535,72 @@ export default function EmergencyBriefing({ emergency, onClear }) {
           {/* Operational Status: Editable Dropdowns for Commander, Read-Only Cards for Hero/Operator/Guest */}
           {isCommander ? (
             <>
+              {emergency.isCustom && (
+                <div className="mt-5 space-y-3 rounded-2xl border border-amber-400/30 bg-slate-950/70 p-4">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="briefing-custom-title"
+                        className="block text-[11px] font-mono uppercase tracking-wider text-amber-300"
+                      >
+                        Custom Mission Title *
+                      </label>
+                      <input
+                        id="briefing-custom-title"
+                        type="text"
+                        placeholder="e.g. Subterranean Rift Containment"
+                        value={missionConfig.title}
+                        onChange={(e) => {
+                          setValidationError('');
+                          setMissionConfig((prev) => ({ ...prev, title: e.target.value }));
+                        }}
+                        className="mt-1.5 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-sm font-semibold text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="briefing-custom-codename"
+                        className="block text-[11px] font-mono uppercase tracking-wider text-amber-300"
+                      >
+                        Operation Codename *
+                      </label>
+                      <input
+                        id="briefing-custom-codename"
+                        type="text"
+                        placeholder="OP: CUSTOM-101"
+                        value={missionConfig.codename}
+                        onChange={(e) => {
+                          setValidationError('');
+                          setMissionConfig((prev) => ({
+                            ...prev,
+                            codename: e.target.value.toUpperCase(),
+                          }));
+                        }}
+                        className="mt-1.5 w-full rounded-lg border border-white/15 bg-slate-900 px-3 py-2 font-mono text-sm font-bold uppercase text-cyan-300 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="briefing-custom-description"
+                      className="block text-[11px] font-mono uppercase tracking-wider text-slate-400"
+                    >
+                      Tactical Brief / Objectives
+                    </label>
+                    <textarea
+                      id="briefing-custom-description"
+                      rows={2}
+                      placeholder="Describe the crisis scenario, sector hazards, and mission objective..."
+                      value={missionConfig.description}
+                      onChange={(e) =>
+                        setMissionConfig((prev) => ({ ...prev, description: e.target.value }))
+                      }
+                      className="mt-1.5 w-full resize-none rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="rounded-2xl border border-white/15 bg-slate-950/75 p-3.5 transition focus-within:border-cyan-400/60">
                   <label
@@ -546,20 +685,39 @@ export default function EmergencyBriefing({ emergency, onClear }) {
                     <Compass className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
                     Target Sector
                   </label>
-                  <select
-                    id="briefing-sector-select"
-                    value={missionConfig.location}
-                    onChange={(e) =>
-                      setMissionConfig((prev) => ({ ...prev, location: e.target.value }))
-                    }
-                    className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 focus:border-cyan-400 focus:outline-none cursor-pointer"
-                  >
+                  {emergency.isCustom ? (
+                    <input
+                      id="briefing-sector-select"
+                      type="text"
+                      list="custom-sector-suggestions"
+                      placeholder="Enter any city, district, or sector..."
+                      value={missionConfig.location}
+                      onChange={(e) =>
+                        setMissionConfig((prev) => ({ ...prev, location: e.target.value }))
+                      }
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                    />
+                  ) : (
+                    <select
+                      id="briefing-sector-select"
+                      value={missionConfig.location}
+                      onChange={(e) =>
+                        setMissionConfig((prev) => ({ ...prev, location: e.target.value }))
+                      }
+                      className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 focus:border-cyan-400 focus:outline-none cursor-pointer"
+                    >
+                      {SECTOR_OPTIONS.map((sec) => (
+                        <option key={sec} value={sec} className="bg-slate-900 text-white">
+                          {sec}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <datalist id="custom-sector-suggestions">
                     {SECTOR_OPTIONS.map((sec) => (
-                      <option key={sec} value={sec} className="bg-slate-900 text-white">
-                        {sec}
-                      </option>
+                      <option key={sec} value={sec} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
 
                 <div className="rounded-xl border border-white/10 bg-slate-950/60 px-3.5 py-2.5">
@@ -622,26 +780,84 @@ export default function EmergencyBriefing({ emergency, onClear }) {
           {/* Required Capabilities */}
           <div className="mt-5">
             <p className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-400">
-              Required Capabilities
+              {emergency.isCustom && isCommander
+                ? 'Select Required Capabilities (Click to Toggle)'
+                : 'Required Capabilities'}
             </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {emergency.requiredSkills.map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-lg border border-white/10 bg-slate-950/80 px-3 py-1.5 text-xs font-medium text-slate-200"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
+            {emergency.isCustom && isCommander ? (
+              <div className="mt-2 space-y-2.5">
+                <div className="flex flex-wrap gap-2">
+                  {Array.from(
+                    new Set([...HERO_CAPABILITY_OPTIONS, ...missionConfig.requiredSkills])
+                  ).map((skill) => {
+                    const active = missionConfig.requiredSkills.includes(skill);
+                    return (
+                      <button
+                        key={skill}
+                        type="button"
+                        onClick={() => toggleRequiredSkill(skill)}
+                        className={[
+                          'rounded-lg border px-3 py-1.5 text-xs font-medium transition cursor-pointer',
+                          active
+                            ? 'border-amber-400/70 bg-amber-500/20 text-amber-200 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
+                            : 'border-white/10 bg-slate-950/70 text-slate-400 hover:border-white/25 hover:text-slate-200',
+                        ].join(' ')}
+                      >
+                        {active ? '✓ ' : '+ '}
+                        {skill}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Add another custom capability..."
+                    value={customSkillInput}
+                    onChange={(e) => setCustomSkillInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddCustomSkill();
+                      }
+                    }}
+                    className="flex-1 rounded-lg border border-white/10 bg-slate-950/80 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomSkill}
+                    className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 font-mono text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
+                  >
+                    + Add Skill
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {emergency.requiredSkills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="rounded-lg border border-white/10 bg-slate-950/80 px-3 py-1.5 text-xs font-medium text-slate-200"
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
+
+          {validationError && (
+            <p className="mt-4 rounded-xl border border-rose-500/40 bg-rose-950/40 px-3.5 py-2 text-xs font-medium text-rose-200">
+              {validationError}
+            </p>
+          )}
 
           {/* Primary Action Buttons (Role-Aware) */}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             {isCommander ? (
               <button
                 type="button"
-                onClick={() => setDispatchModalOpen(true)}
+                onClick={handleOpenDispatch}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-cyan-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-cyan-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 sm:w-auto cursor-pointer"
               >
                 Dispatch Squad & Launch Mission
