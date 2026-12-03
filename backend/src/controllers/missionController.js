@@ -229,6 +229,10 @@ export async function createMission(req, res, next) {
       requiredTeamSize,
     } = req.body;
 
+    if (!title?.trim() || !codename?.trim()) {
+      return res.status(400).json({ success: false, message: 'Mission title and codename are required' });
+    }
+
     const existing = await Mission.findOne({ codename: codename.trim().toUpperCase() });
     if (existing) {
       return res.status(409).json({ success: false, message: `Mission codename "${codename}" already exists` });

@@ -178,8 +178,52 @@ export const EMERGENCIES = [
   },
 ];
 
+export const HERO_CAPABILITY_OPTIONS = [
+  'Tactical Planning',
+  'Scientific Analysis',
+  'Elasticity & Infiltration',
+  'Force Field Barrier',
+  'Stealth Invisibility',
+  'Hostage Protection',
+  'Pyrokinesis',
+  'Supersonic Flight',
+  'Thermal Dissipation',
+  'Superhuman Strength',
+  'Structural Stabilization',
+  'Heavy Demolition',
+];
+
+export const CUSTOM_MISSION_TEMPLATE = {
+  id: 'other',
+  isCustom: true,
+  title: 'CUSTOM MISSION',
+  subtitle: 'Define Your Own Operation',
+  iconName: 'PlusCircle',
+  accentHex: '#F59E0B',
+  accentBadgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/50',
+  activeCardClass:
+    'border-amber-400 bg-[#1a1305]/90 shadow-[0_0_35px_rgba(245,158,11,0.45)] ring-2 ring-amber-400',
+  iconBoxClass: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+  glowGradient:
+    'radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.30), rgba(180, 90, 10, 0.12) 48%, rgba(3, 7, 18, 0) 78%)',
+  protocolCode: 'NEXUS-CUSTOM // FREEFORM OPERATION',
+  summary:
+    'Configure a custom mission title, codename, target sector, threat parameters, and required hero capabilities.',
+  threatLevel: 'Moderate',
+  priority: 'Urgent',
+  recommendedSquad: '2 Heroes',
+  defaultThreatKey: 'moderate',
+  defaultPriorityKey: 'urgent',
+  defaultTeamSize: 2,
+  defaultMinPower: 75,
+  defaultDurationHours: 4,
+  defaultLocation: 'Manhattan, New York City',
+  requiredSkills: ['Tactical Planning', 'Force Field Barrier'],
+};
+
 export function getEmergencyById(id) {
   if (!id) return null;
+  if (id === 'other' || id === 'custom') return CUSTOM_MISSION_TEMPLATE;
   return EMERGENCIES.find((e) => e.id === id) || null;
 }
 
